@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Average-reward RL blog (styled preview)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300..700;1,300..700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]'], ['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  /* Styling modelled on seohong.me/blog (Source Sans 3, #598be7 accent, 720px column, takeaway boxes). */
+  body {
+    font-family: 'Source Sans 3', 'Lato', Verdana, Helvetica, sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.43;
+    color: #222;
+    background: #fff;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 30px 20px 60px 20px;
+  }
+  a, a:focus { color: #598be7; text-decoration: none; }
+  a:hover, a:active { color: #9bb9f1; text-decoration: none; }
+  p { margin: 0 0 15px 0; }
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+
+  /* Bold-only paragraphs act as section headings, as on the reference blog. */
+  p > strong:only-child {
+    display: block;
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 35px;
+    margin-bottom: 15px;
+  }
+
+  /* Blockquotes become the blue "takeaway" box. */
+  blockquote {
+    display: block;
+    border: 2px solid #598be7;
+    background-color: #dee8fa;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin: 15px auto;
+  }
+  blockquote p { margin: 0; }
+  /* A bold-only paragraph inside a takeaway box is its text, not a section heading: no heading margins or size. */
+  blockquote p > strong:only-child { display: inline; font-size: inherit; margin: 0; }
+
+  /* Images and figures: centred, full column width unless given an explicit width. */
+  img { display: block; margin: 0 auto; max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 16px rgba(29, 63, 138, 0.10); }
+
+  /* Callout box: soft gradient card with rounded corners and a gentle shadow. */
+  table.callout { width: 100%; border: 0; border-spacing: 0; border-collapse: separate; margin: 25px auto; background: linear-gradient(135deg, #f3f7fe 0%, #dee8fa 100%); border-radius: 16px; box-shadow: 0 8px 24px rgba(29, 63, 138, 0.12); overflow: hidden; }
+  table.callout td { border: 0; padding: 26px 30px; vertical-align: middle; }
+  table.callout td img { box-shadow: 0 4px 14px rgba(29, 63, 138, 0.18); }
+  table.callout p { margin: 0; }
+  p[align="center"] { text-align: center; }
+
+  /* Display maths centred with the reference blog's spacing. */
+  .math.display { display: block; text-align: center; margin: 10px 0; }
+  mjx-container[display="true"] { margin: 10px 0 !important; }
+
+  svg.wave { display: block; width: 100%; height: 70px; margin: 0 0 25px 0; }
+  h1 { font-size: 44px; font-weight: 300; text-align: center; margin: 30px 0 25px 0; line-height: 1.15; }
+  table { margin: 15px auto; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 30px 0; }
+  code { font-family: 'Source Code Pro', 'Lato', Verdana, monospace; font-size: 17px; }
+
+  /* Author names: hover/focus popup showing affiliation. */
+  /* Figure captions and equation/figure cross-reference links. */
+  .fig-caption { text-align: center; font-size: 15px; color: #555; margin: 8px 0 22px 0; }
+  .fig-caption strong { color: #1d3f8a; font-weight: 600; }
+
+  .author { position: relative; cursor: help; white-space: nowrap; }
+  .author::after { content: attr(data-tip); position: absolute; bottom: 135%; left: 50%; transform: translateX(-50%); background: #1d3f8a; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 15px; line-height: 1.4; width: max-content; max-width: 420px; text-align: left; white-space: pre-line; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 10; }
+  .author:hover::after, .author:focus::after { opacity: 1; }
+
+  /* Footnotes: auto-numbered superscript marker; hover, focus or tap opens a small popup. Markup:
+     <span class="fn" tabindex="0"><span class="fn-note">Elaboration…</span></span> */
+  body { counter-reset: fn; }
+  .fn { position: relative; display: inline; cursor: pointer; counter-increment: fn; outline: none; }
+  .fn::before { content: counter(fn); font-size: 0.7em; font-weight: 600; vertical-align: super; line-height: 0; color: #598be7; padding: 0 2px; }
+  .fn:hover::before, .fn:focus::before { color: #1d3f8a; }
+  .fn-note { position: absolute; bottom: 100%; left: 50%; transform: translateX(calc(-50% + var(--fn-shift, 0px))); margin-bottom: 8px; width: max-content; max-width: min(340px, 80vw); background: #1d3f8a; color: #fff; padding: 10px 14px; border-radius: 6px; box-shadow: 0 4px 16px rgba(29, 63, 138, 0.25); font-size: 15px; font-weight: 400; font-style: normal; line-height: 1.4; text-align: left; opacity: 0; visibility: hidden; transition: opacity 0.15s; z-index: 20; cursor: auto; }
+  .fn-note::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }
+  .fn-note a, .fn-note a:focus { color: #bcd1f7; text-decoration: underline; }
+  .fn:hover .fn-note, .fn:focus .fn-note, .fn:focus-within .fn-note { opacity: 1; visibility: visible; }
+
+  /* Paper / poster footer. */
+  .paper-footer { margin-top: 50px; padding-top: 24px; border-top: 1px solid #ddd; text-align: center; }
+  .paper-footer p { margin: 0 0 12px 0; }
+  .paper-footer .venue { font-size: 17px; color: #555; }
+  .paper-footer .venue strong { color: #1d3f8a; font-weight: 600; }
+  .paper-footer p > strong:only-child { display: inline; font-size: inherit; margin: 0; }
+  .pdf-link { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border: 2px solid #598be7; border-radius: 10px; background: #dee8fa; color: #1d3f8a; font-weight: 600; }
+  .pdf-link:hover, .pdf-link:focus { background: #598be7; color: #fff; }
+  .pdf-link svg { width: 26px; height: 26px; flex: none; }
+  .poster-info { margin: 28px auto 0; font-size: 17px; color: #555; }
+  .poster-info img { margin: 14px auto 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1 id="reinforcement-learning-agents-are-swimmers">Reinforcement Learning Agents are Swimmers</h1>
+<p align="center">
+<span class="author" tabindex="0" data-tip="University of Toronto">Juan Sebastian Rojas</span>, <span class="author" tabindex="0" data-tip="University of Massachusetts Boston
+IAIFI">Jacob Adamczyk</span>, <span class="author" tabindex="0" data-tip="National Research Council Canada">Abhishek Naik</span>, <span class="author" tabindex="0" data-tip="Texas Tech University">Volodymyr Makarenko</span>, <span class="author" tabindex="0" data-tip="University of Alberta">Gautham Vasan</span>, <span class="author" tabindex="0" data-tip="IAIFI
+IUCAA, Pune, India
+Massachusetts Institute of Technology">Nikhil Mukund</span>, <span class="author" tabindex="0" data-tip="Texas Tech University">Stas Tiomkin</span>, <span class="author" tabindex="0" data-tip="University of Massachusetts Boston
+IAIFI">Rahul V. Kulkarni</span>, <span class="author" tabindex="0" data-tip="University of Toronto">Chi-Guhn Lee</span><br> November 25, 2026 · <a href="https://openreview.net/pdf/67808b5655fc1098dad1fd404bb44083274e4e2d.pdf">Paper (PDF)</a>
+</p>
+<svg class="wave" viewBox="0 0 1200 70" preserveAspectRatio="none" width="100%" height="70" aria-hidden="true">
+<path d="M0,35 C100,10 200,10 300,35 C400,60 500,60 600,35 C700,10 800,10 900,35 C1000,60 1100,60 1200,35 L1200,70 L0,70 Z" fill="#598be7" opacity="0.9"/> <path d="M0,50 C100,30 200,30 300,50 C400,70 500,70 600,50 C700,30 800,30 900,50 C1000,70 1100,70 1200,50 L1200,70 L0,70 Z" fill="#9bb9f1" opacity="0.7"/>
+</svg>
+<p>For nearly 30 years, reinforcement learning research has (predominantly, see <a href="#fig-5">Figure 5</a>) focused on the discounted objective:</p>
+<p><a id="eq-1"></a> <span class="math display">\[
+J_T^{\pi} = \mathbb{E}_\pi\left[\sum_{k = 0}^{\infty} \gamma^{k} R_{k+1}\right], \tag{1}
+\]</span></p>
+<p>which applies a weight, exponentially decreasing in time, to all reward sequences. Before the community's focus collapsed onto this objective, there was another<span class="fn" tabindex="0"><span class="fn-note">At one point considered equally: <a href="https://doi.org/10.1023/A:1017980312899">Tsitsiklis &amp; Van Roy 2002</a>, who compare average and discounted reward temporal-difference learning.</span></span>, the average-reward objective:</p>
+<p><a id="eq-2"></a> <span class="math display">\[
+J_{\infty}^{\pi} = \lim_{T \rightarrow \infty} \frac{1}{T} \sum_{k=0}^{T-1} \mathbb{E}_\pi \left[R_{k+1}\right]. \tag{2}
+\]</span></p>
+<p>In this blog (and the accompanying <a href="https://openreview.net/pdf/67808b5655fc1098dad1fd404bb44083274e4e2d.pdf">paper</a>) we argue that this latter objective should be brought back into the fold.</p>
+<table class="callout">
+<tr>
+<td valign="middle">
+<p>
+<strong><em><span style="font-size: 1.5em;">At the very least, we would like to provide a new tool in the RL practitioner's toolkit: the average-reward objective!</span></em></strong>
+</p>
+</td>
+<td valign="middle" width="240" align="center">
+<img src="image.png" width="240" alt="">
+</td>
+</tr>
+</table>
+<p>We will use the terms "transient" and "steady-state" to describe the discounted and average-reward philosophies, objectives, and algorithms, respectively. The reason for this is twofold: to provide a more operational view of these two perspectives and to dissociate from the pre-existing baggage of these terms.</p>
+<p><strong>A Motivating Example</strong></p>
+<p>Imagine yourself as an Olympic swimmer, "Fichael Melps". You would like to win the race against other swimmers. To do so, you must push yourself off the starting block, dive into the water and continually swim down the lane. Clearly, you must optimize for both the initial powerful jump and the repeated swimming motions. The former of these behaviors is well-aligned with an objective focused on the <em>transient</em> performance, whereas the latter is implied by a <em>steady-state</em> performance measure. Of course, if you only optimize for the transient, you might learn to leap far off the starting block, but drown in the middle of the lane. On the other hand, you can only produce a strong swimming behavior once you've entered the water. As the race progresses (imagine for simplicity that the lane is very long), even if you have not fully mastered the transient jump, a sufficiently strong steady-state stroke will eventually push you ahead of the other swimmers. Then you, Fichael, will walk away with the gold 🥇.</p>
+Okay Fichael, let's look at two possible approaches. Would you rather subject yourself to a discounted or average-reward optimization approach? As shown in <a href="#fig-1">Figure 1</a>, the former produces a funny behavior, which one would hardly call "swimming". Nevertheless, it is optimizing the discounted objective, apparently better than a more recognizable swimming strategy:
+<p align="center">
+<img src="swimmer_gamma099_vs_avg.gif" width="900" alt="Swimmer: discounted (gamma=0.99) curls up and stops; average reward swims. Discounted return and cumulative reward below.">
+</p>
+<p class="fig-caption" id="fig-1">
+<strong>Figure 1.</strong> Swimmer with discounted return (<span class="math inline">\(\gamma = 0.99\)</span>) versus average reward: the discounted agent curls up and stops, while the average-reward agent swims.
+</p>
+
+Here's a more interesting example we recently cooked up (Walker2D must dive, then swim). Notice how far the discounted method leaps! (Succesfully optimizing the transient again) Whereas the average-reward method develops a stronger (admittedly funny looking) stroke.
+
+<p align="center">
+<img src="walker_dive_race.gif" width="800" alt="WalkerDive head-to-head race: two agents from the same start, side by side">
+</p>
+<p class="fig-caption" id="fig-2">
+<strong>Figure 2.</strong> WalkerDive head-to-head race: two agents from the same start, side by side.
+</p>
+<p>Notice here that if you choose discounting: <strong>training longer</strong>, <strong>hyperparameter tuning</strong>, and <strong>algorithm, architecture, or data choices</strong> will not save you! As we can see, the swimming gait<span class="fn" tabindex="0"><span class="fn-note">At least the one shown here. We are making the claim for this particular gait; we are not claiming that a discounted agent can never find any swimming gait.</span></span> will never be learned by an agent that optimizes discounted return. More generally:</p>
+<blockquote>
+<p style="text-align:center; font-size:1.4em; line-height:1.3; padding:6px 0; text-wrap:balance;"><strong>Your agent's optimal policy is a function of the discount factor</strong></p>
+</blockquote>
+<p>Again, no matter what hyperparameters, architecture, etc. etc. you use - if you choose the wrong discount factor, your agent is doomed!<span class="fn" tabindex="0"><span class="fn-note">The discount factor isn't really a hyperparameter. A hyperparameter changes <em>how well</em> you optimize a fixed objective; <span class="math inline">\(\gamma\)</span> changes the objective itself. Different values of <span class="math inline">\(\gamma\)</span> can have different optimal policies, so "tuning" it means choosing a different problem to solve. See <a href="https://arxiv.org/abs/1910.02140">Naik 2019</a>.</span></span></p>
+<p>Okay, okay - I hear you Fichael - let's turn up the discount factor. After all, we care about ~1000 steps, so let's set <span class="math inline">\(\gamma=0.999\)</span> (where <span class="math inline">\(H=1/(1-\gamma)=1000\)</span>).  After all, (<a href="https://doi.org/10.1214/aoms/1177704593">Blackwell 1962</a>) we know that if the discount factor is chosen large enough, the corresponding optimal policy will be the same as the average-reward optimal policy. Of course, nobody knows which value of <span class="math inline">\(\gamma\)</span> suffices (hint: it's not just <span class=\"math inline\">\(H/(H+1)\)</span>, it is more closely related to the mixing time of the dynamics) in advance, especially in the model-free setting. Remember, though, that (<a href="https://homes.cs.washington.edu/~sham/papers/thesis/sham_thesis.pdf">Kakade 2003</a>) sample complexity blows up as a function of <span class="math inline">\((1-\gamma)^{-k}\)</span> (where <span class="math inline">\(k&gt;1\)</span> is some algorithmic dependent value). That means that we <em>will</em> need to (a) specify a good algorithm and (b) train longer, in the best case. In a more typical case, the following will happen, as observed for our Swimmer environment:</p>
+<p align="center">
+<img src="asac_swimmer_gamma.png" width="600" alt="SAC on Swimmer for discount factors 0.99, 0.999 and 0.9999: average evaluation reward over 1M environment steps">
+</p>
+<p class="fig-caption" id="fig-3">
+<strong>Figure 3.</strong> SAC on Swimmer for different discount factors <span class="math inline">\(\gamma\)</span>: average evaluation reward over 1M environment steps.
+</p>
+
+<p>Thus, by being forced to choose a discount factor, one might accidentally lock themselves out of the best policy by (a) not searching enough discount factors and (b) not having a stable enough algorithm to train with a large discount factor.</p>
+<p><strong>Transient vs. Steady-State</strong></p>
+<p>Our motivating example has a short transient period for <span class="math inline">\(t&lt;100\)</span> where the agent must do something non-trivial to go from zero velocity to a non-zero forward velocity. There is a transient "jumping off the block" behavior before the steady-state behavior can be reached.</p>
+<p>Many tasks have objectives which fall somewhere between the two extremes of transient and steady-state. For example, for a short game like tic-tac-toe, only the first few moves matter. On the other hand, in a never-ending game of tag, your initial actions become irrelevant as you fall into a steady-state rhythm. We can thus imagine tasks living on a spectrum between <strong>transient</strong> and <strong>steady-state</strong>:</p>
+<p align="center">
+<span style="font-size: 2.5em;"></span><br> <img src="transient_steady_state.png" width="800" alt="Spectrum of tasks between transient and steady-state">
+</p>
+<p class="fig-caption" id="fig-4">
+<strong>Figure 4.</strong> A spectrum of tasks between transient and steady-state.
+</p>
+<p>How might we optimize the steady-state performance? Given today's reigning approaches, we might simply increase the discount factor <span class="math inline">\(\gamma \to 1^-\)</span>. Unfortunately, this is a problematic approach. Fortunately for us, another paradigm built atop the average-reward objective exists, which is purpose-built for the steady-state regime (though this is not a limitation, nor its only purpose)! When we ask our colleagues at conferences (NeurIPS, ICML, ICLR, AAAI, RLC, etc.) about the average-reward objective, we were surprised to find that many folks either (a) <em>did not think it was practically useful</em> or (b) <em>never heard of it</em>! After some discussion, we found this was primarily because they were told from others that it was not possible or too complicated in deep RL, or were simply never introduced to this idea in their classes or research. Indeed, it is quite rare to find (especially empirical) results on average-reward RL, as evidenced by the following data (<a href="#fig-5">Figure 5</a>). Over the past 10 years at NeurIPS, papers have been dominated by the discounted ("transient") approach:</p>
+<p align="center">
+<img src="neurips_rl_trends.png" width="800" alt="NeurIPS RL papers per year, transient vs. steady-state">
+</p>
+<p class="fig-caption" id="fig-5">
+<strong>Figure 5.</strong> NeurIPS RL papers per year, transient vs. steady-state.
+</p>
+<p>But why is this? Well, to give credit where its due, discounting has worked amazingly in practice and thus has stolen the spotlight from potential alternatives. On the other hand, average-reward RL seems to have been left behind for ~30 years, not nurtured in the same way by the community. We believe this is because in the beginning, discounting was the relatively easier approach to implement and prove results on, and a positive feedback loop took off. However, we believe now is the time for average-reward methods to take the stage again. In fact, we (and others) show that it is a practically useful objective! Note that we are not necessarily arguing that the average-reward objective is the best to use in all cases, or that discounting should be wholly abandoned<span class="fn" tabindex="0"><span class="fn-note">though some of the authors may believe that :)</span></span>, instead we are asking the community to reflect on the following:</p>
+<blockquote>
+<p>Throughout this paper (and others), we show evidence of what can and <em>has</em> been accomplished by steady-state methods thus far, most of it despite underwhelming attention from the community. Accordingly, one can only imagine what <em>could</em> be accomplished with more investment and effort from the community.</p>
+</blockquote>
+<p>We'll start by discussing some issues with the existing transient-focused approach. Along the way, we will also argue that the steady-state view is a natural choice for many important tasks. We aim to dispel some common myths surrounding average-reward RL, and finally give a look toward the bright future ahead of the RL community.</p>
+<p style="text-align:center"><strong>Let's dive in 🏊</strong></p>
+<p><strong>Are transient methods all you need?</strong></p>
+<p>Does Fichael's swimming story extend to other tasks of interest? We think so. Discounting has two kinds of blind spots when it comes to optimizing over long time horizons.</span></p>
+<p><strong>Theoretical blind spots.</strong> We already saw that Blackwell's result doesn't tell us <em>how close</em> to 1 the discount factor needs to be. It's also worth noting that we can't just set <span class="math inline">\(\gamma=1\)</span> and be done with it: in a continuing task the discounted return diverges. But there's a deeper problem once we leave the tabular world. As argued by (<a href="https://arxiv.org/abs/1910.02140">Naik 2019</a>) and in <a href="http://incompleteideas.net/book/RLbook2020.pdf#page=265">Chapter 10</a> of Sutton &amp; Barto, in continuing tasks with function approximation (i.e., all of deep RL) the discounted objective isn't even well-posed: there is no well-defined <em>optimal representable policy</em>. Worse, the policy that a discounted method lands on can change with <span class="math inline">\(\gamma\)</span>, and it need not be the one that optimizes the average reward. So "crank up <span class="math inline">\(\gamma\)</span>" is not a road with a guaranteed destination; with a neural network, we aren't even sure our agent's search through policy space is pointed at the long-term objective to begin with.</span></p>
+<p><strong>Empirical blind spots.</strong> In practice, when pushing <span class="math inline">\(\gamma \to 1\)</span>, performance often gets <em>worse</em>, not better (<a href="https://arxiv.org/abs/2405.09999">Naik 2024</a>). To see why, notice that as <span class="math inline">\(\gamma \to 1\)</span> the value of every state looks like <span class="math inline">\(\frac{\bar r}{1-\gamma}\)</span> plus the (comparatively tiny) part you actually care about, i.e. which action is better. Your network now has to resolve small differences between actions sitting on top of an enormous, shared offset. The fix proposed in that same work (reward centering) is, notably, to subtract off the average reward - which is to say, to borrow from the steady-state approach! Troubles with large discount factors, or with discounting more broadly, show up in other ways (<a href="https://arxiv.org/abs/1906.00572">van Seijen 2019</a>, <a href="https://arxiv.org/abs/2006.05990">Andrychowicz 2020</a>, <a href="https://arxiv.org/abs/2106.03442">Ma 2021</a>, <a href="https://arxiv.org/abs/2107.01348">Dewanto 2022</a>, <a href="https://arxiv.org/abs/2501.06937">Wan 2025</a>, <a href="https://arxiv.org/abs/2501.09080">Adamczyk 2025</a>).</span></p>
+<blockquote>
+<p><strong>Transient methods are not all you need.</strong> Contrary to popular belief, you cannot reliably solve long horizon tasks by "simply setting <span class="math inline">\(\gamma\)</span> to (nearly) 1". This has been shown both in theory and in experiments.</p>
+</blockquote>
+<p>If you've made it this far, you might be willing to give the steady-state objective a try. But we suspect you have some objections. We certainly have heard plenty of them, which unfortunately are often ill-founded. Let's go through the most common ones.<span class="fn" tabindex="0"><span class="fn-note">If you can think of others, especially ones that <em>are</em> well-founded, please let us know.</span></span></p>
+<p><strong>Myth 1: Continuing tasks only</strong></p>
+<p>When we ask people why they don't use average-reward methods, many say that they can only solve continuing tasks, that is, tasks that never end. A continuing task<span class="fn" tabindex="0"><span class="fn-note">Note the difference between <em>continuing</em> and two similar-sounding terms. <em>Continuous</em> means real-valued states or actions, as in a MuJoCo task. <em>Continual</em> means the underlying task keeps changing over time. A continuing task can be either, both, or neither.</span></span> has no terminal states, absorbing or otherwise, and the agent keeps making decisions forever.</p>
+<p>We think this is not a real limitation, for two reasons. First, continuing tasks are a very general and important problem class in their own right. Second, episodic tasks can also be framed as continuing tasks, so average-reward methods can solve episodic tasks as well. You can see examples below (<a href="#fig-7">Figures 7</a> to <a href="#fig-15">15</a>), from the MuJoCo and DeepMind Control suites to the Breakout and PointMaze experiments.</p>
+<p>So why do people say average reward only works on continuing tasks? Because continuing tasks are the setting where the objective is easiest to define. We take an infinite limit to define it, and that limit is only meaningful when there are an infinite number of steps to take. But the same is true of discounting, which is an infinite sum of discounted rewards. That does not stop people from using discounting on episodic tasks. Breakout and PointMaze are episodic, and discounting is still used on them. In the same way, steady-state algorithms can be used on finite-horizon problems.</p>
+<p>The way to do this is to reconceptualize an episodic task as a continuing one, which we think is a natural frame of reference. To see why, imagine you are at an arcade, faced with a racing game. You can see yourself as the human interacting with the game console's steering wheel, or you can live vicariously through the avatar in the game itself. The first is the <em>gamer</em> perspective, and the second is the <em>racer</em> perspective. The racer's life begins at the start of the track and ends when the race finishes. The gamer's life continues across many attempts at the game, chasing a high score, for example. Thinking of episodic tasks this way makes it clear that having terminal states does not stop us from treating a task as continuing.</p>
+<p align="center">
+<img src="gamer_racer.png" width="700" alt="The gamer-racer dichotomy: first-person racer vs third-person gamer">
+</p>
+<p class="fig-caption" id="fig-6">
+<strong>Figure 6.</strong> The gamer-racer dichotomy: first-person racer vs. third-person gamer.
+</p>
+<p>Episodes are convenient bookkeeping, not part of the goal. Psychologists say the same of animal experiments: they're chopped into "trials", but the animal experiences one continuous stream (and has no idea where the trial boundaries are!).</p>
+<p><strong>Myth 2: Ergodicity assumptions</strong></p>
+<p>Steady-state methods usually come with an <em>ergodicity-like</em> assumption. In words: from any state, the agent can eventually get to any other state with non-zero probability. That's what makes the average reward independent of where you started, and it sounds restrictive. Lose your queen in chess and you can never "return" to a board that has it, right? Well, thanks to the trick above, yes you can: just wait for the next game. Linking episodes together gives back the reachability we thought we'd lost.</p>
+<p>It is interesting to note that typical RL training pipelines, even without termination conditions, do include truncations that reset the environment. Those resets are implicitly doing one of the jobs of the ergodicity assumption, by allowing the agent to revisit other states. Solving a problem with no truncations seems much more challenging.</p>
+<blockquote>
+<p><strong>Did you know?</strong> Ergodicity-like assumptions are already implicitly enforced in most RL environments, via the default truncation and termination settings in MuJoCo, Atari, and friends.</p>
+</blockquote>
+<p><strong>Myth 3: Steady-state methods cannot account for transient performance</strong></p>
+<p>"Clearly, the steady-state performance only cares about a long run average, not about any individual near-term rewards", you say. Indeed, whereas discounting places a heavier weight on near-term rewards, average-reward treats all timesteps equally. However, this is not a problem. For the agent ever to achieve a big long-run average reward, it must first get itself to a place where that is achievable! For instance, while the steady swim stroke in the above examples have a large reward-rate<span class="fn" tabindex="0"><span class="fn-note">The reward-rate is the long-run average reward <em>per step</em>, <span class="math inline">\(J_{\infty}^{\pi}\)</span> in <a href="#eq-2">Eq. (2)</a>: over a long time period, add up the rewards collected over <span class="math inline">\(T\)</span> steps, divide by <span class="math inline">\(T\)</span>, and average over rollouts. Interestingly, and perhaps surprisingly, it is possible to learn the reward-rate off-policy!</span></span>, it would not have been possible to actualize this value if the agent couldn't properly assess its near-term rewards, and begin swimming in the first place.</p>
+<p>In addition to the reward-rate, steady-state methods learn a <em>differential</em> value function, which measures <em>how much more reward than average</em> you collect starting from a given state:</p>
+<p><a id="eq-3"></a> <span class="math display">\[
+v^{\pi}(s) = \lim_{T \rightarrow \infty} \mathbb{E}_\pi\left[\sum_{k = 0}^{T-1} \left(R_{k+1} - J_{\infty}^{\pi}\right) \,\middle|\, S_0 = s\right]. \tag{3}
+\]</span></p>
+<p>Empirically, our Atari Breakout (QR-DQN vs. its steady-state analogue D3) and MuJoCo PointMaze (SAC vs. ASAC) show that the two classes of methods are comparable. (We purposely chose environments and configurations where D3 and ASAC did not dramatically exceed the performance of their discounted counterparts, but this cherry picking is of course possible. By showing these examples, we attempt to give a more honest and balanced view of the argument.) If the steady-state methods were instead wholly ignoring the transient, they wouldn't be able to keep up and solve these types of problems.</span></p>
+
+<p>In fact, there is a whole family of methods built to treat the transient more carefully, based on the <em>Bias Optimality Equation</em> (and higher-order cousins). Among all the policies that achieve the best average reward, bias optimality picks the one with the best transient (the "bias") without giving up any steady-state performance, and, notably, without needing a discount factor. These ideas are old (80s-90s) and haven't been tried in deep RL, marking an interesting open direction.</span></p>
+<p align="center">
+<img src="results.png" width="800" alt="Transient vs steady-state methods on Atari Breakout and MuJoCo PointMaze">
+</p>
+<p class="fig-caption" id="fig-7">
+<strong>Figure 7.</strong> Transient vs. steady-state methods on Atari Breakout and MuJoCo PointMaze.
+</p>
+<blockquote>
+<p><strong>Did you know?</strong> The differential value function captures a notion of transient performance, so optimizing it can improve the transient alongside the steady-state.</p>
+</blockquote>
+<p><strong>Myth 4: Steady-state performance is irrelevant since real-world agents will never operate for an infinite amount of time</strong></p>
+<p>"My agent will never run forever, so why optimize a limit as <span class="math inline">\(T \to \infty\)</span>?" Notice that an <em>infinite-horizon</em> problem (<a href="https://doi.org/10.1002/9780470316887">Puterman 1994</a>, Sec. 2.1.1) just means that an infinite number of <em>decisions</em> are on the table; it doesn't mean the agent needs an infinite amount of <em>time</em> to look ahead or solve the problem. Yes, the theory only <em>guarantees</em> optimality in these limits, but in practice (and in plenty of simple infinite-horizon MDPs) good, even optimal, solutions are found in finite time. All the results in this post are examples. The same argument also applies to the transient formulation: a discounted agent is also happy to keep taking actions forever, and as in the average-reward case, if the value function is learned accurately, no lookahead is needed (just argmax the action-values at this state). Also note that based on our discussion in the previous sections, steady-state methods are still applicable to finite-horizon problems.</p>
+<p><strong>Myth 5: Steady-state methods are not provably convergent</strong></p>
+<p>At one time, this was true! Q-learning's convergence was settled early on (<a href="https://doi.org/10.1007/BF00992698">Watkins &amp; Dayan 1992</a>), while in 1996 <a href="https://mlanthology.org/mlj/1996/mahadevan1996mlj-average">Mahadevan</a>'s survey listed R-learning as "convergence unknown". My personal belief is that this marked the historical bifurcation point which has led us down the transient alley. But the theory has since caught up: early work (<a href="https://doi.org/10.1137/S0363012997331639">Borkar &amp; Meyn 2000</a>, <a href="https://doi.org/10.1137/S0363012999361974">Abounadi 2001</a>) laid the foundation, and more recent results cover average-reward Q-learning (<a href="https://proceedings.mlr.press/v139/wan21a.html">Wan 2021</a>, <a href="https://arxiv.org/abs/2408.16262">2024</a>), TD(<span class="math inline">\(\lambda\)</span>) (<a href="https://papers.neurips.cc/paper/2021/hash/096ffc299200f51751b08da6d865ae95-Abstract.html">Zhang 2021</a>, <a href="https://era.library.ualberta.ca/items/42307739-a774-4d6b-b1a3-de9fbc949575">Naik 2024</a>), and ARO-DDPG (<a href="https://proceedings.mlr.press/v202/saxena23a.html">Saxena 2023</a>).</p>
+<p>As expected, the proofs do look different: contraction happens in the "span semi-norm" rather than the sup-norm, for example.</p>
+<p><strong>Myth 6: Transient methods consistently outperform steady-state methods</strong></p>
+<p>In the list below, we give direct counterexamples to this claim, showing where average-reward extensions of popular algorithms can (and often do) outperform their discounted counterparts.</p>
+<p>The initial investigations for steady-state deep RL came from on-policy methods, like APO (<a href="https://arxiv.org/abs/2106.03442">Ma 2021</a>) and ATRPO (<a href="https://proceedings.mlr.press/v139/zhang21q.html">Zhang &amp; Ross 2021</a>). We believe this is because on-policy methods have the advantage of directly estimating the reward-rate from rollouts under the current policy. After all, looking back at <a href="#eq-2">Eq. (2)</a>, we can see that the reward-rate is well-estimated by taking a large number of steps. APO and ATRPO were both published in 2021, marking the dawn of a new era for average-reward RL. Inspired by these successes, other groups took on the conversion of the remaining well-trodden transient algorithms: In the 5 years after, off-policy approaches, including ARO-DDPG (<a href="https://proceedings.mlr.press/v202/saxena23a.html">Saxena 2023</a>), RVI-SAC (<a href="https://proceedings.mlr.press/v235/hisaki24a.html">Hisaki &amp; Ono 2024</a>), and ASAC (<a href="https://arxiv.org/abs/2501.09080">Adamczyk 2025</a>), have emerged. Below, we highlight some of the main results from each of these.</p>
+<details>
+<p><summary><strong>APO</strong></summary></p>
+Extension of PPO, used a Lagrangian dual to constrain the extra degree of freedom in the differential value function.
+<p align="center">
+<img src="apo.png" width="800" alt="APO vs PPO with different discount factors on Swimmer, HalfCheetah and Ant">
+</p>
+<p class="fig-caption" id="fig-8">
+<strong>Figure 8.</strong> APO vs. PPO with different discount factors on Swimmer, HalfCheetah and Ant.
+</p>
+</details>
+<details>
+<p><summary><strong>ATRPO</strong></summary></p>
+Extension of TRPO, shows that steady-state methods learn policies which can sustain stable gaits for longer time horizons. (Notice the large relative reward in the transient period for discounted TRPO).
+<p align="center">
+<img src="atrpo.png" width="800" alt="ATRPO vs TRPO with discount factors 0.90 to 0.9999 on HalfCheetah, Ant and Humanoid">
+</p>
+<p class="fig-caption" id="fig-9">
+<strong>Figure 9.</strong> ATRPO vs. TRPO with discount factors 0.90 to 0.9999 on HalfCheetah, Ant and Humanoid.
+</p>
+<p align="center">
+<img src="atrpolong.png" width="800" alt="Speed over 10,000 steps: ATRPO stays stable while discounted TRPO degrades">
+</p>
+<p class="fig-caption" id="fig-10">
+<strong>Figure 10.</strong> Speed over 10,000 steps: ATRPO stays stable while discounted TRPO degrades.
+</p>
+</details>
+<details>
+<p><summary><strong>ARO-DDPG</strong></summary></p>
+Extension of DDPG, tested in deepmind control suite, uses value-based centering to learn the reward-rate off-policy. (Also a lot of theory provided for non-linear FA!)
+<p align="center">
+<img src="aroddpg.png" width="800" alt="ARO-DDPG vs APO and ATRPO on DeepMind Control tasks">
+</p>
+<p class="fig-caption" id="fig-11">
+<strong>Figure 11.</strong> ARO-DDPG vs. APO and ATRPO on DeepMind Control tasks.
+</p>
+</details>
+<details>
+<p><summary><strong>RVI-SAC</strong></summary></p>
+<p>Extension of SAC, using "relative value iteration" from the average-reward literature (<a href="https://doi.org/10.1137/S0363012999361974">Abounadi 2001</a>). They learn a reset cost and reset critic to deal with episodic tasks.</p>
+<p align="center">
+<img src="rvisac.png" width="800" alt="RVI-SAC vs SAC with several discount factors and ARO-DDPG on MuJoCo tasks">
+</p>
+<p class="fig-caption" id="fig-12">
+<strong>Figure 12.</strong> RVI-SAC vs. SAC with several discount factors and ARO-DDPG on MuJoCo tasks.
+</p>
+</details>
+<details>
+<p><summary><strong>ASAC</strong></summary></p>
+<p>Extension of SAC, uses "simple centering" (<a href="https://arxiv.org/abs/2405.09999">Naik 2024</a>) to estimate the reward-rate, and a learned reset penalty.</p>
+<p align="center">
+<img src="asac.png" width="800" alt="ASAC vs ARO-DDPG, APO and ATRPO on Hopper, Walker2d, HalfCheetah, Ant, Swimmer and Humanoid">
+</p>
+<p class="fig-caption" id="fig-13">
+<strong>Figure 13.</strong> ASAC vs. ARO-DDPG, APO and ATRPO on Hopper, Walker2d, HalfCheetah, Ant, Swimmer and Humanoid.
+</p>
+<p align="center">
+<img src="asac_sac.png" width="800" alt="Learning curves for ASAC vs SAC on Walker2d-v5, HalfCheetah-v5 and Ant-v5.">
+</p>
+<p class="fig-caption" id="fig-14">
+<strong>Figure 14.</strong> Learning curves for ASAC vs. SAC on Walker2d-v5, HalfCheetah-v5 and Ant-v5.
+</p>
+</details>
+
+<p><strong>The rearview mirror (and road ahead) for the steady-state</strong></p>
+
+There are some interesting questions and challenges that lie ahead for average-reward RL. Notably, all (or most) of existing deep average-reward algorithms are built on the back of a well-trodden discounted algorithm. Are there any totally novel approaches that can be built purely for the steady-state (RVI and BOE come to mind)? Secondly, how can we deal with the extra degree of freedom present in the *differential* value function? Are there new architectures or learning rules that can help exploit this freedom? (See below for a method that pins this degree of freedom with an extra regularization term.)
+<!-- <p>Limited Infrastructural Support and Empirical Experience with Steady-State Methods</p>
+<p>Transient and Steady-State Objectives are Fundamentally Different</p>
+<p>Gaps in the Steady-State Literature</p> -->
+<p align="center">
+<img src="apoconstraint-drift.png" width="800" alt="APO on HalfCheetah: return and average value for different constraint weights nu">
+</p>
+<p class="fig-caption" id="fig-15">
+<strong>Figure 15.</strong> APO on HalfCheetah: average return (left) and average value (right) for different constraint weights ν.
+</p>
+To build out these algorithms, we probably need a more systematic approach for their evaluation. We believe that many environments (and their reward functions and termination conditions) have been subconsciously tuned to mesh well with discounted algorithms. Is it then fair to evaluate a new algorithm on these environments? For example, some environments need slight modifications (adding reset penalties) to allow average-reward algorithms to solve them. It is difficult to design an environment completely independently of an algorithm. But for average-reward methods, it may be helpful to develop a respectable set of benchmark environments, e.g. for continuing tasks. 
+
+We believe that transient and steady-state algorithms can also flourish alongside one another, hopefully creating a positive feedback loop, where ideas are borrowed from one another. In turn, we imagine a future where RL agents are no longer bottlenecked by the horizon imbued in the objective.
+
+
+<p><strong>Recommendation</strong></p>
+To get to this happy future, more work needs to be done to understand the steady-state criterion and associated methods. To this end, we recommend the community add average-reward algorithms to their toolkit, especially since they will thrive in the long-horizon open-ended tasks we all care about.
+
+<div class="paper-footer">
+<p class="venue"><strong>Spotlight</strong> @ NeurIPS 2026</p>
+<p><a class="pdf-link" href="https://openreview.net/pdf/67808b5655fc1098dad1fd404bb44083274e4e2d.pdf" aria-label="Read the paper (PDF)">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="4" y="12.5" width="13" height="6" rx="1.2" fill="#d94b4b"/><text x="10.5" y="17.2" font-family="Verdana, sans-serif" font-size="4.6" font-weight="700" fill="#fff" text-anchor="middle">PDF</text></svg>
+Read the paper (PDF)</a></p>
+<div class="poster-info">
+<p><strong>Poster</strong></p>
+<p>Dec 9, 5:00 PM – 8:00 PM<br>Hall 1 – 4, #S3011</p>
+<a href="2026_12_09_R007_NeurIPS_2026.pdf"><img src="poster_preview.jpg" width="720" alt="Poster: Reinforcement Learning Agents Are Swimmers"></a>
+<p><a href="2026_12_09_R007_NeurIPS_2026.pdf">Download the poster (PDF)</a></p>
+</div>
+</div>
+</div>
+<script>
+// Keep footnote popups inside the viewport.
+document.querySelectorAll('.fn').forEach(function (f) {
+  var n = f.querySelector('.fn-note');
+  function place() {
+    f.style.setProperty('--fn-shift', '0px');
+    var r = n.getBoundingClientRect(), m = 8, shift = 0;
+    if (r.left < m) shift = m - r.left;
+    else if (r.right > window.innerWidth - m) shift = window.innerWidth - m - r.right;
+    f.style.setProperty('--fn-shift', shift + 'px');
+  }
+  f.addEventListener('mouseenter', place);
+  f.addEventListener('focus', place);
+});
+</script>
+</body>
+</html>

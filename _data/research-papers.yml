@@ -299,6 +299,21 @@ nodes:
         year={2025}
       }
 
+  - id: paper18
+    title: Reinforcement Learning Agents Are Swimmers
+    authors: Juan Sebastian Rojas, Jacob Adamczyk, Abhishek Naik, Volodymyr Makarenko, Gautham Vasan, Nikhil Mukund, Stas Tiomkin, Rahul V. Kulkarni, Chi-Guhn Lee
+    image: /assets/icons/swimmers.png
+    tldr: A position paper (NeurIPS 2026 spotlight) arguing that, like competitive swimmers, RL agents cannot win every race by optimizing only the transient performance; steady-state (average-reward) methods deserve more attention.
+    link: /swimmers/
+    venue: NeurIPS
+    bibtex: |
+      @inproceedings{rojas2026swimmers,
+        title={Reinforcement Learning Agents Are Swimmers},
+        author={Rojas, Juan Sebastian and Adamczyk, Jacob and Naik, Abhishek and Makarenko, Volodymyr and Vasan, Gautham and Mukund, Nikhil and Tiomkin, Stas and Kulkarni, Rahul V and Lee, Chi-Guhn},
+        booktitle={Advances in Neural Information Processing Systems (Spotlight position paper)},
+        year={2026}
+      }
+
 links:
   # - source: paper1
   #   target: paper2
