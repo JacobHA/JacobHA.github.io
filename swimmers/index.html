@@ -77,6 +77,7 @@ window.addEventListener('resize', function () { if (window.MathJax && MathJax.st
   table.callout td { border: 0; padding: 26px 30px; vertical-align: middle; }
   table.callout td img { box-shadow: 0 4px 14px rgba(29, 63, 138, 0.18); }
   table.callout p { margin: 0; }
+  video.scroll-video { display: block; margin: 0 auto; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 16px rgba(29, 63, 138, 0.10); }
   p[align="center"] { text-align: center; }
 
   /* Display maths centred with the reference blog's spacing. */
@@ -95,8 +96,8 @@ window.addEventListener('resize', function () { if (window.MathJax && MathJax.st
   .fig-caption strong { color: #1d3f8a; font-weight: 600; }
 
   .author { position: relative; cursor: help; white-space: nowrap; }
-  .author::after { content: attr(data-tip); position: absolute; bottom: 135%; left: 50%; transform: translateX(-50%); background: #1d3f8a; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 15px; line-height: 1.4; width: max-content; max-width: 420px; text-align: left; white-space: pre-line; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 10; }
-  .author:hover::after, .author:focus::after { opacity: 1; }
+  .author::after { content: attr(data-tip); position: absolute; bottom: 135%; left: 50%; transform: translateX(-50%); background: #1d3f8a; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 15px; line-height: 1.4; width: max-content; max-width: 420px; text-align: left; white-space: pre-line; display: none; pointer-events: none; z-index: 10; }
+  .author:hover::after, .author:focus::after { display: block; animation: fn-fade 0.15s; }
 
   /* Footnotes: auto-numbered superscript marker; hover, focus or tap opens a small popup. Markup:
      <span class="fn" tabindex="0"><span class="fn-note">Elaboration…</span></span> */
@@ -104,10 +105,11 @@ window.addEventListener('resize', function () { if (window.MathJax && MathJax.st
   .fn { position: relative; display: inline; cursor: pointer; counter-increment: fn; outline: none; }
   .fn::before { content: counter(fn); font-size: 0.7em; font-weight: 600; vertical-align: super; line-height: 0; color: #598be7; padding: 0 2px; }
   .fn:hover::before, .fn:focus::before { color: #1d3f8a; }
-  .fn-note { position: absolute; bottom: 100%; left: 50%; transform: translateX(calc(-50% + var(--fn-shift, 0px))); margin-bottom: 8px; width: max-content; max-width: min(340px, 80vw); background: #1d3f8a; color: #fff; padding: 10px 14px; border-radius: 6px; box-shadow: 0 4px 16px rgba(29, 63, 138, 0.25); font-size: 15px; font-weight: 400; font-style: normal; line-height: 1.4; text-align: left; opacity: 0; visibility: hidden; transition: opacity 0.15s; z-index: 20; cursor: auto; }
+  .fn-note { position: absolute; bottom: 100%; left: 50%; transform: translateX(calc(-50% + var(--fn-shift, 0px))); margin-bottom: 8px; width: max-content; max-width: min(340px, 80vw); background: #1d3f8a; color: #fff; padding: 10px 14px; border-radius: 6px; box-shadow: 0 4px 16px rgba(29, 63, 138, 0.25); font-size: 15px; font-weight: 400; font-style: normal; line-height: 1.4; text-align: left; display: none; z-index: 20; cursor: auto; }
   .fn-note::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }
   .fn-note a, .fn-note a:focus { color: #bcd1f7; text-decoration: underline; }
-  .fn:hover .fn-note, .fn:focus .fn-note, .fn:focus-within .fn-note { opacity: 1; visibility: visible; }
+  .fn:hover .fn-note, .fn:focus .fn-note, .fn:focus-within .fn-note { display: block; animation: fn-fade 0.15s; }
+  @keyframes fn-fade { from { opacity: 0; } }
 
   /* Paper / poster footer. */
   .paper-footer { margin-top: 50px; padding-top: 24px; border-top: 1px solid #ddd; text-align: center; }
@@ -177,7 +179,9 @@ J_{\infty}^{\pi} = \lim_{T \rightarrow \infty} \frac{1}{T} \sum_{k=0}^{T-1} \mat
 <p>Imagine yourself as an Olympic swimmer, "Fichael Melps". You would like to win the race against other swimmers. To do so, you must push yourself off the starting block, dive into the water and continually swim down the lane. Clearly, you must optimize for both the initial powerful jump and the repeated swimming motions. The former of these behaviors is well-aligned with an objective focused on the <em>transient</em> performance, whereas the latter is implied by a <em>steady-state</em> performance measure. Of course, if you only optimize for the transient, you might learn to leap far off the starting block, but drown in the middle of the lane. On the other hand, you can only produce a strong swimming behavior once you've entered the water. As the race progresses (imagine for simplicity that the lane is very long), even if you have not fully mastered the transient jump, a sufficiently strong steady-state stroke will eventually push you ahead of the other swimmers. Then you, Fichael, will walk away with the gold 🥇.</p>
 Okay Fichael, let's look at two possible approaches. Would you rather subject yourself to a discounted or average-reward optimization approach? As shown in <a href="#fig-1">Figure 1</a>, the former produces a funny behavior, which one would hardly call "swimming". Nevertheless, it is optimizing the discounted objective, apparently better than a more recognizable swimming strategy:
 <p align="center">
-<img src="swimmer_gamma099_vs_avg.gif" width="900" alt="Swimmer: discounted (gamma=0.99) curls up and stops; average reward swims. Discounted return and cumulative reward below.">
+<video class="scroll-video" src="swimmer_gamma099_vs_avg.mp4" poster="swimmer_gamma099_vs_avg_poster.jpg" width="960" height="770" controls muted loop playsinline preload="metadata" aria-label="Swimmer: discounted (gamma=0.99) curls up and stops; average reward swims. Discounted return and cumulative reward below.">
+<a href="swimmer_gamma099_vs_avg.mp4">Download the video</a>
+</video>
 </p>
 <p class="fig-caption" id="fig-1">
 <strong>Figure 1.</strong> Swimmer with discounted return (<span class="math inline">\(\gamma = 0.99\)</span>) versus average reward: the discounted agent curls up and stops, while the average-reward agent swims.
@@ -186,7 +190,9 @@ Okay Fichael, let's look at two possible approaches. Would you rather subject yo
 Here's a more interesting example we recently cooked up (Walker2D must dive, then swim). Notice how far the discounted method leaps! (Succesfully optimizing the transient again) Whereas the average-reward method develops a stronger (admittedly funny looking) stroke.
 
 <p align="center">
-<img src="walker_dive_race.gif" width="800" alt="WalkerDive head-to-head race: two agents from the same start, side by side">
+<video class="scroll-video" src="walker_dive_race.mp4" poster="walker_dive_race_poster.jpg" width="1280" height="1160" controls muted loop playsinline preload="metadata" aria-label="WalkerDive head-to-head race: two agents from the same start, side by side">
+<a href="walker_dive_race.mp4">Download the video</a>
+</video>
 </p>
 <p class="fig-caption" id="fig-2">
 <strong>Figure 2.</strong> WalkerDive head-to-head race: two agents from the same start, side by side.
@@ -381,14 +387,36 @@ document.querySelectorAll('.fn').forEach(function (f) {
   var n = f.querySelector('.fn-note');
   function place() {
     f.style.setProperty('--fn-shift', '0px');
-    var r = n.getBoundingClientRect(), m = 8, shift = 0;
+    var r = n.getBoundingClientRect(), m = 8, shift = 0, w = document.documentElement.clientWidth;
     if (r.left < m) shift = m - r.left;
-    else if (r.right > window.innerWidth - m) shift = window.innerWidth - m - r.right;
+    else if (r.right > w - m) shift = w - m - r.right;
     f.style.setProperty('--fn-shift', shift + 'px');
   }
   f.addEventListener('mouseenter', place);
   f.addEventListener('focus', place);
 });
+</script>
+<script>
+// Play each video once it scrolls into view; pause it off screen. A reader's own pause is respected.
+if ('IntersectionObserver' in window) {
+  document.querySelectorAll('video.scroll-video').forEach(function (v) {
+    var userPaused = false, autoPause = false;
+    v.addEventListener('pause', function () {
+      if (!autoPause && !document.hidden) userPaused = true;
+      autoPause = false;
+    });
+    v.addEventListener('play', function () { userPaused = false; });
+    new IntersectionObserver(function (entries) {
+      var e = entries[entries.length - 1];
+      if (e.intersectionRatio >= 0.5) {
+        if (!userPaused) v.play().catch(function () {});
+      } else if (!v.paused) {
+        autoPause = true;
+        v.pause();
+      }
+    }, { threshold: [0, 0.5] }).observe(v);
+  });
+}
 </script>
 </body>
 </html>
